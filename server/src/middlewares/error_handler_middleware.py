@@ -23,21 +23,30 @@ def error_handler_middleware(request: Request, exc: Exception):
     """
     is_operational = getattr(exc, "is_operational", False)
     code = (getattr(exc, "code", None) or "INTERNAL_SERVER_ERROR") if is_operational else "INTERNAL_SERVER_ERROR"
-    status_code = getattr(exc, "status_code", None) or HTTP_STATUS.INTERNAL_SERVER_ERROR if is_operational else HTTP_STATUS.INTERNAL_SERVER_ERROR
+    status_code = (
+        (getattr(exc, "status_code", None) or HTTP_STATUS.INTERNAL_SERVER_ERROR)
+        if is_operational
+        else HTTP_STATUS.INTERNAL_SERVER_ERROR
+    )
     message = str(exc) if is_operational else "Something went wrong"
+    details = getattr(exc, "details", None) if is_operational else None
+
+    data = {
+        "message": message,
+        "code": code,
+    }
+    if details is not None:
+        data["details"] = details
 
     json_data = {"success": False}
     if config.is_development:
-        # Note: relies on an active exception context; outside an `except` block this returns "NoneType: None\n".
-        json_data["stack"] = traceback.format_exc()
+        # Format the exception instance directly so stack traces work even outside an active `except` block.
+        json_data["stack"] = "".join(traceback.format_exception(exc))
 
     return send_response(
         request,
         status_code=status_code,
         view="pages/error",
-        data={
-            "message": message,
-            "code": code,
-        },
+        data=data,
         json_data=json_data,
     )
