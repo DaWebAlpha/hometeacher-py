@@ -1,3 +1,5 @@
+"""Public exports for all operational application exception classes."""
+
 from .app_error import AppError
 from .bad_request_error import BadRequestError
 from .conflict_error import ConflictError
