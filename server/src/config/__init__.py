@@ -10,6 +10,7 @@ load_dotenv()
 PORT = os.getenv("PORT")
 NODE_ENV = os.getenv("NODE_ENV")
 LOG_DIRECTORY = os.getenv("LOG_DIRECTORY")
+SERVICE = os.getenv("SERVICE")
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class Config:
         is_development: True when running in the ``development`` environment.
         is_production: True when running in the ``production`` environment.
         log_directory: Directory path where application logs are written.
+        SERVICE: Name of the website 
     """
 
     port: int
@@ -29,6 +31,7 @@ class Config:
     is_development: bool
     is_production: bool
     log_directory: str
+    service: str
 
 
 node_env = validator(
@@ -44,4 +47,5 @@ config = Config(
     is_development=node_env == "development",
     is_production=node_env == "production",
     log_directory=string_normalizer(LOG_DIRECTORY, "logs"),
+    service=string_normalizer(SERVICE, "hometeacher")
 )

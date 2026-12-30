@@ -13,3 +13,11 @@
 - **Unified `AppError` Hierarchy:** Completed `AppError` base class and 7 operational HTTP subclasses (`400`, `401`, `403`, `404`, `409`, `429`, `500`) carrying `code`, `details`, `status_code`, and `is_operational`.
 - **Global Error & 404 Handlers:** Wired `AppError`, `StarletteHTTPException` (routing `404` through `not_found_middleware`), and fallback `Exception` handlers into `server/src/app.py`. Operational errors return `{ success: false, message, code, details? }` with their exact status code; unexpected errors return `500` with stack traces formatted safely via `traceback.format_exception(exc)` in development and hidden in production.
 - **Documentation & Testing:** Added Google-style docstrings across `server/`, unit and FastAPI `TestClient` integration tests (`pytest`) under `server/tests/` and `tests/`, `pytest.ini`, and GitHub Actions CI in `.github/workflows/test.yml`.
+
+## Milestone #3 — Structured Logging & Sensitive Data Redaction
+**Date:** December 30, 2026
+
+- **Config & Normalization Enhancements:** Added `string_normalizer` utility and extended frozen `Config` dataclass with normalized `log_directory` (default `"logs"`) and `service` (default `"hometeacher"`) fields.
+- **Sensitive Data Redaction:** Added frozen `SENSITIVE_FIELDS` tuple and recursive dictionary/list scrubber (`_scrub_sensitive`) stripping credentials, tokens, cookies, headers, and PII before log output.
+- **Multi-Stream Rotating Loggers:** Built `system_logger`, `audit_logger`, and `access_logger` using `structlog` + `TimedRotatingFileHandler` with Pino-compatible JSON keys (`time`, `level_label`, `service`, `environment`, `msg`), daily rotating files (`180`-day retention), colorized console rendering in development, and silent mode in `test`.
+- **Middleware & Startup Integration:** Wired `system_logger` into Uvicorn startup (`server.py` with environment-aware `reload=config.is_development`) and `error_handler_middleware.py` (`warning` for operational `4xx`, `error` with `exc_info` for `5xx`), verified across 36 passing unit and integration tests.

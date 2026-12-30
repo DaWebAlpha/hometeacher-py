@@ -8,14 +8,16 @@ shadow the top-level ``server`` package on ``sys.path``::
 
 import uvicorn
 from server.src.config import config
+from server.src.logger import system_logger
 
 PORT = config.port
 
 if __name__ == "__main__":
     # Import string is required by Uvicorn when auto-reload is enabled.
+    system_logger.info(f"Listening on PORT: {PORT}")
     uvicorn.run(
         "server.src.app:app",
         host="127.0.0.1",
         port=PORT,
-        reload=True,
+        reload=config.is_development,
     )
