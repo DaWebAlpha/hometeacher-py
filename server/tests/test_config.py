@@ -35,9 +35,13 @@ class TestConfig(unittest.TestCase):
     def test_config_is_frozen(self):
         with self.assertRaises(dataclasses.FrozenInstanceError):
             config.port = 9999  # type: ignore[misc]
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            config.node_env = "different"  # type: ignore[misc]
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            config.log_directory = "log_space"  # type: ignore[misc]
 
     def test_parses_valid_port_and_production_node_env(self):
-        result = _load_config_with_env({"PORT": "8080", "NODE_ENV": "PRODUCTION"})
+        result = _load_config_with_env({"PORT": "8080", "NODE_ENV": "PRODUCTION", "LOG_DIRECTORY": "LOGS"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             json.loads(result.stdout.strip()),
@@ -46,11 +50,12 @@ class TestConfig(unittest.TestCase):
                 "node_env": "production",
                 "is_development": False,
                 "is_production": True,
+                "log_directory": "logs",
             },
         )
 
     def test_falls_back_to_defaults_for_blank_values(self):
-        result = _load_config_with_env({"PORT": "   ", "NODE_ENV": ""})
+        result = _load_config_with_env({"PORT": "   ", "NODE_ENV": "", "LOG_DIRECTORY": " "})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             json.loads(result.stdout.strip()),
@@ -59,16 +64,18 @@ class TestConfig(unittest.TestCase):
                 "node_env": "development",
                 "is_development": True,
                 "is_production": False,
+                "log_directory": "logs",
             },
         )
 
     def test_test_environment_sets_both_flags_false(self):
-        result = _load_config_with_env({"PORT": "5301", "NODE_ENV": "test"})
+        result = _load_config_with_env({"PORT": "5301", "NODE_ENV": "test", "LOG_DIRECTORY": ""})
         self.assertEqual(result.returncode, 0, result.stderr)
         loaded = json.loads(result.stdout.strip())
         self.assertEqual(loaded["node_env"], "test")
         self.assertFalse(loaded["is_development"])
         self.assertFalse(loaded["is_production"])
+        self.assertEqual(loaded["log_directory"], "logs")
 
     def test_invalid_node_env_raises_value_error(self):
         result = _load_config_with_env({"NODE_ENV": "staging"})

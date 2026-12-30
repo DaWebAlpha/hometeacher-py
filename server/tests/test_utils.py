@@ -1,4 +1,4 @@
-"""Unit tests for utility helpers: to_number, validator, and send_response."""
+"""Unit tests for utility helpers: to_number, validator, string_normalizer, and send_response."""
 
 import json
 import unittest
@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from server.src.constants import HTTP_STATUS
-from server.src.utils import send_response, to_number, validator
+from server.src.utils import send_response, string_normalizer, to_number, validator
 from server.src.utils.send_response import _accept_quality
 
 
@@ -44,6 +44,25 @@ class TestToNumber(unittest.TestCase):
         for value in invalid_values:
             with self.subTest(value=value):
                 self.assertEqual(to_number(value, 5301), 5301)  # type: ignore[arg-type]
+
+
+class TestStringNormalizer(unittest.TestCase):
+    """Tests for string trimming, lowercasing, and fallback normalization."""
+
+    def test_trims_and_lowercases_valid_strings(self):
+        self.assertEqual(string_normalizer("  LOGS  ", "default"), "logs")
+        self.assertEqual(string_normalizer("DeVeLoPmEnT"), "development")
+
+    def test_normalizes_fallback_when_value_is_missing_or_blank(self):
+        self.assertEqual(string_normalizer(None, "  LOGS  "), "logs")
+        self.assertEqual(string_normalizer("", "DEFAULT"), "default")
+        self.assertEqual(string_normalizer("   ", "FallBack"), "fallback")
+        self.assertEqual(string_normalizer(123, "LOGS"), "logs")  # type: ignore[arg-type]
+
+    def test_returns_none_or_non_string_fallback_as_is(self):
+        self.assertIsNone(string_normalizer(None))
+        self.assertIsNone(string_normalizer("   "))
+        self.assertIsNone(string_normalizer("", None))
 
 
 class TestValidator(unittest.TestCase):

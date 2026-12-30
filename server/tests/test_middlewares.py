@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from starlette.requests import Request
 from server.src.constants import HTTP_STATUS
-from server.src.errors import BadRequestError, NotFoundError
+from server.src.errors import BadRequestError
 from server.src.middlewares.error_handler_middleware import error_handler_middleware
 from server.src.middlewares.not_found_middleware import not_found_middleware
 
@@ -32,21 +32,22 @@ def _make_request(path: str = "/missing", method: str = "GET", accept: str = "ap
 class TestNotFoundMiddleware(unittest.TestCase):
     """Tests for the 404 Not Found fallback handler."""
 
-    def test_raises_not_found_error_with_request_metadata(self):
+    def test_returns_structured_404_response_with_request_metadata(self):
         req = _make_request(path="/api/unknown", method="POST")
-        with self.assertRaises(NotFoundError) as ctx:
-            not_found_middleware(req)
+        response = not_found_middleware(req)
 
-        err = ctx.exception
-        self.assertEqual(err.status_code, HTTP_STATUS.NOT_FOUND)
-        self.assertEqual(err.code, "404_NOT_FOUND_ERROR")
-        self.assertEqual(err.message, "The requested resource '/api/unknown' could not be found on the server")
+        body = json.loads(response.body.decode())
+        self.assertEqual(response.status_code, HTTP_STATUS.NOT_FOUND)
         self.assertEqual(
-            err.details,
+            body,
             {
-                "title": "404 Not Found Page",
+                "title": "404_NOT_FOUND_ERROR",
+                "message": "The requested resource '/api/unknown' could not be found on the server",
+                "code": "404_NOT_FOUND_ERROR",
                 "path": "/api/unknown",
                 "method": "POST",
+                "homeUrl": "/",
+                "success": False,
             },
         )
 
